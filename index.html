@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>전국 골프장 예약 가능 현황</title>
+  <style>
+    :root {
+      --bg: #f4efe6;
+      --panel: rgba(255, 252, 246, 0.94);
+      --panel-strong: #fffdfa;
+      --line: rgba(79, 63, 42, 0.12);
+      --text: #2d2419;
+      --muted: #776651;
+      --accent: #1f6a43;
+      --accent-soft: #e4f2e8;
+      --accent-deep: #164d31;
+      --gold: #c78b3c;
+      --danger: #9c4737;
+      --shadow: 0 18px 45px rgba(63, 46, 24, 0.12);
+      --radius-lg: 28px;
+      --radius-md: 18px;
+      --radius-sm: 12px;
+      --font-display: "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: var(--font-display);
+      background:
+        radial-gradient(circle at top left, rgba(199, 139, 60, 0.18), transparent 28%),
+        radial-gradient(circle at top right, rgba(31, 106, 67, 0.15), transparent 24%),
+        linear-gradient(180deg, #faf6ef 0%, #f2ece0 54%, #ece5da 100%);
+    }
+
+    .shell {
+      width: min(1440px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 40px;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 34px;
+      border-radius: 36px;
+      background:
+        linear-gradient(135deg, rgba(22, 77, 49, 0.97), rgba(61, 111, 74, 0.88)),
+        linear-gradient(120deg, rgba(199, 139, 60, 0.22), transparent 52%);
+      color: #fbf7f0;
+      box-shadow: var(--shadow);
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      right: -5%;
+      bottom: -18%;
+      width: 320px;
+      height: 320px;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.18), transparent 62%);
+      transform: rotate(18deg);
+      pointer-events: none;
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(2rem, 4vw, 3.4rem);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+    }
+
+    .hero p {
+      margin: 14px 0 0;
+      max-width: 760px;
+      color: rgba(251, 247, 240, 0.84);
+      line-height: 1.6;
+    }
+
+    .hero-badges {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    .hero-badge {
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.13);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(8px);
+      font-size: 0.92rem;
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(110px, 1fr));
+      gap: 12px;
+      width: min(420px, 100%);
+    }
+
+    .stat-card {
+      padding: 16px;
+      border-radius: 22px;
+      background: rgba(255, 250, 242, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(10px);
+    }
+
+    .stat-card strong {
+      display: block;
+      font-size: 1.7rem;
+      margin-bottom: 6px;
+    }
+
+    .stat-card span {
+      color: rgba(251, 247, 240, 0.78);
+      font-size: 0.93rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 330px minmax(0, 1fr);
+      gap: 24px;
+      margin-top: 24px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .filters {
+      padding: 24px;
+      position: sticky;
+      top: 20px;
+      align-self: start;
+    }
+
+    .panel-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 22px;
+    }
+
+    .panel-title h2,
+    .results-head h2 {
+      margin: 0;
+      font-size: 1.3rem;
+    }
+
+    .panel-title button,
+    .toolbar button,
+    .link-btn {
+      border: 0;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
+    }
+
+    .panel-title button:hover,
+    .toolbar button:hover,
+    .link-btn:hover {
+      transform: translateY(-1px);
+      background: #d6ebde;
+    }
+
+    .filter-group + .filter-group {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+
+    .filter-group h3 {
+      margin: 0 0 12px;
+      font-size: 0.98rem;
+    }
+
+    .select,
+    .search,
+    .range {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(79, 63, 42, 0.16);
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--text);
+      font: inherit;
+    }
+
+    .options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid rgba(79, 63, 42, 0.12);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .pill input {
+      accent-color: var(--accent);
+      margin: 0;
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .summary-card {
+      padding: 16px 18px;
+      border-radius: 20px;
+      background: var(--panel-strong);
+      border: 1px solid rgba(79, 63, 42, 0.08);
+    }
+
+    .summary-card span {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .summary-card strong {
+      display: block;
+      margin-top: 8px;
+      font-size: 1.45rem;
+    }
+
+    .results {
+      padding: 24px;
+    }
+
+    .results-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .results-head p {
+      margin: 8px 0 0;
+      color: var(--muted);
+    }
+
+    .sort-row,
+    .toolbar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 18px;
+    }
+
+    .table-wrap {
+      margin-top: 20px;
+      overflow: auto;
+      border-radius: 22px;
+      border: 1px solid rgba(79, 63, 42, 0.08);
+      background: rgba(255, 255, 255, 0.62);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1240px;
+    }
+
+    th,
+    td {
+      padding: 16px 14px;
+      text-align: left;
+      border-bottom: 1px solid rgba(79, 63, 42, 0.08);
+      vertical-align: top;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: rgba(251, 247, 240, 0.98);
+      color: #56442f;
+      font-size: 0.88rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      z-index: 1;
+    }
+
+    tbody tr {
+      transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+      cursor: pointer;
+    }
+
+    tbody tr:hover {
+      background: rgba(229, 243, 234, 0.55);
+    }
+
+    tbody tr:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+      background: rgba(229, 243, 234, 0.72);
+    }
+
+    .course-cell {
+      min-width: 220px;
+    }
+
+    .course-name {
+      display: block;
+      font-weight: 800;
+      font-size: 1rem;
+      margin-bottom: 6px;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+
+    .status-badge,
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      padding: 7px 10px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .status-open {
+      background: #e8f7ed;
+      color: #176338;
+    }
+
+    .status-fast {
+      background: #fff1d8;
+      color: #8c5a11;
+    }
+
+    .status-closed {
+      background: #fde9e5;
+      color: var(--danger);
+    }
+
+    .tag-row,
+    .action-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tag-transfer {
+      background: #efe8ff;
+      color: #5b3aa5;
+    }
+
+    .tag-join {
+      background: #e4f0ff;
+      color: #1f558d;
+    }
+
+    .tag-caddie {
+      background: #e8f7ed;
+      color: #176338;
+    }
+
+    .tag-nocaddie {
+      background: #f7efe6;
+      color: #7a5731;
+    }
+
+    .event-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .event-chip {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      gap: 8px;
+      background: rgba(199, 139, 60, 0.12);
+      color: #7b5117;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 0.83rem;
+      font-weight: 700;
+    }
+
+    .link-btn.site {
+      background: var(--accent-deep);
+      color: #fff;
+    }
+
+    .link-btn.site:hover {
+      background: #123d27;
+    }
+
+    .link-btn.app {
+      background: rgba(199, 139, 60, 0.16);
+      color: #7a4d11;
+    }
+
+    .link-btn.app:hover {
+      background: rgba(199, 139, 60, 0.24);
+    }
+
+    .empty-state {
+      display: none;
+      margin-top: 18px;
+      padding: 26px;
+      border-radius: 20px;
+      background: #fffaf2;
+      border: 1px dashed rgba(79, 63, 42, 0.2);
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .footnote {
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 1080px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .filters {
+        position: static;
+      }
+
+      .summary-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 720px) {
+      .shell {
+        width: min(100% - 20px, 1440px);
+        padding-top: 16px;
+      }
+
+      .hero,
+      .filters,
+      .results {
+        padding: 20px;
+        border-radius: 24px;
+      }
+
+      .hero-top,
+      .results-head {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .hero-stats,
+      .summary-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="hero">
+      <div class="hero-top">
+        <div>
+          <h1>전국 골프장 예약 가능 현황</h1>
+          <p>원하는 골프장 현황을 본 뒤 해당 행을 누르면 예약을 제공하는 사이트로 바로 이동하고, 출처 칸에서는 사이트와 앱을 따로 선택해 열 수 있도록 구성했습니다.</p>
+          <div class="hero-badges">
+            <span class="hero-badge">행 클릭 시 예약처 이동</span>
+            <span class="hero-badge">사이트 / 앱 링크 분리</span>
+            <span class="hero-badge">필터 및 정렬 포함</span>
+          </div>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-card">
+            <strong id="heroCount">0</strong>
+            <span>노출 예약 건수</span>
+          </div>
+          <div class="stat-card">
+            <strong id="heroTransfer">0</strong>
+            <span>양도 가능</span>
+          </div>
+          <div class="stat-card">
+            <strong id="heroJoin">0</strong>
+            <span>조인 가능</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <aside class="panel filters">
+        <div class="panel-title">
+          <h2>필터</h2>
+          <button id="resetFilters" type="button">초기화</button>
+        </div>
+
+        <div class="filter-group">
+          <h3>검색</h3>
+          <input id="searchInput" class="search" type="search" placeholder="골프장명, 지역, 출처 검색">
+        </div>
+
+        <div class="filter-group">
+          <h3>지역별</h3>
+          <select id="regionFilter" class="select">
+            <option value="all">전체 지역</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <h3>가격별</h3>
+          <input id="priceRange" class="range" type="range" min="100000" max="400000" step="10000" value="400000">
+          <p class="sub">최대 그린피: <strong id="priceLabel">400,000원</strong></p>
+        </div>
+
+        <div class="filter-group">
+          <h3>시간대별</h3>
+          <div class="options">
+            <label class="pill"><input type="radio" name="timeFilter" value="all" checked>전체</label>
+            <label class="pill"><input type="radio" name="timeFilter" value="morning">오전</label>
+            <label class="pill"><input type="radio" name="timeFilter" value="afternoon">오후</label>
+            <label class="pill"><input type="radio" name="timeFilter" value="twilight">야간</label>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <h3>캐디 유무</h3>
+          <div class="options">
+            <label class="pill"><input type="radio" name="caddieFilter" value="all" checked>전체</label>
+            <label class="pill"><input type="radio" name="caddieFilter" value="with">캐디 있음</label>
+            <label class="pill"><input type="radio" name="caddieFilter" value="without">노캐디</label>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <h3>예약 유형</h3>
+          <div class="options">
+            <label class="pill"><input type="checkbox" name="bookingType" value="양도" checked>양도</label>
+            <label class="pill"><input type="checkbox" name="bookingType" value="조인" checked>조인</label>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <h3>행사 지원</h3>
+          <div class="options">
+            <label class="pill"><input type="checkbox" name="eventSupport" value="그린피">그린피</label>
+            <label class="pill"><input type="checkbox" name="eventSupport" value="식사">식사</label>
+            <label class="pill"><input type="checkbox" name="eventSupport" value="카트비">카트비</label>
+          </div>
+        </div>
+      </aside>
+
+      <main class="panel results">
+        <div class="results-head">
+          <div>
+            <h2>예약 리스트</h2>
+            <p id="resultMeta">조건에 맞는 예약 가능 현황을 표시합니다.</p>
+          </div>
+          <div class="sort-row">
+            <select id="sortField" class="select">
+              <option value="price">가격순</option>
+              <option value="teeTime">시간순</option>
+              <option value="region">지역순</option>
+              <option value="course">골프장명순</option>
+              <option value="caddie">캐디유무순</option>
+            </select>
+            <button id="sortOrder" type="button" data-order="asc">오름차순</button>
+          </div>
+        </div>
+
+        <div class="summary-strip">
+          <div class="summary-card">
+            <span>평균 그린피</span>
+            <strong id="avgPrice">0원</strong>
+          </div>
+          <div class="summary-card">
+            <span>최저가 티타임</span>
+            <strong id="bestPrice">-</strong>
+          </div>
+          <div class="summary-card">
+            <span>행사 포함 건수</span>
+            <strong id="eventCount">0건</strong>
+          </div>
+          <div class="summary-card">
+            <span>노캐디 건수</span>
+            <strong id="noCaddieCount">0건</strong>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="sub">행 전체를 누르면 대표 예약처가 새 탭으로 열립니다. 출처 칸의 버튼으로는 사이트와 앱을 개별 선택할 수 있습니다.</div>
+          <button id="exportView" type="button">현재 조건 요약</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>골프장</th>
+                <th>지역</th>
+                <th>티타임</th>
+                <th>그린피</th>
+                <th>캐디</th>
+                <th>유형</th>
+                <th>행사</th>
+                <th>출처 연결</th>
+                <th>상태</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+
+        <div id="emptyState" class="empty-state">현재 조건에 맞는 예약 현황이 없습니다. 필터를 완화해보세요.</div>
+        <p class="footnote">참고: 지금은 샘플 데이터로 연결 구조를 구현해 두었고, 실제 운영 시에는 각 골프장 공식 홈페이지나 예약 플랫폼의 상세 예약 URL로 교체하면 됩니다.</p>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const reservations = [
+      {
+        course: "사우스스프링스 CC",
+        region: "강원",
+        teeTime: "06:18",
+        slot: "morning",
+        price: 185000,
+        caddie: true,
+        type: "양도",
+        events: ["그린피", "식사"],
+        source: "XGOLF",
+        primaryUrl: "https://www.xgolf.com/",
+        siteUrl: "https://www.xgolf.com/",
+        appUrl: "",
+        status: "예약가능",
+        note: "2인 플레이 가능"
+      },
+      {
+        course: "블루원 용인 CC",
+        region: "경기",
+        teeTime: "12:34",
+        slot: "afternoon",
+        price: 210000,
+        caddie: true,
+        type: "조인",
+        events: ["카트비"],
+        source: "카카오골프예약",
+        primaryUrl: "https://kakao.golf/",
+        siteUrl: "https://kakao.golf/",
+        appUrl: "https://apps.apple.com/kr/app/%EC%B9%B4%EC%B9%B4%EC%98%A4%EA%B3%A8%ED%94%84%EC%98%88%EC%95%BD/id1636031777",
+        status: "마감임박",
+        note: "1팀 3명 조인"
+      },
+      {
+        course: "파인비치 골프링크스",
+        region: "전남",
+        teeTime: "07:42",
+        slot: "morning",
+        price: 239000,
+        caddie: true,
+        type: "양도",
+        events: ["그린피", "카트비"],
+        source: "스마트스코어",
+        primaryUrl: "https://smartscore-concierge.com/",
+        siteUrl: "https://smartscore-concierge.com/",
+        appUrl: "",
+        status: "예약가능",
+        note: "오션코스 우선"
+      },
+      {
+        course: "아난티 중앙 GC",
+        region: "충북",
+        teeTime: "14:08",
+        slot: "afternoon",
+        price: 198000,
+        caddie: false,
+        type: "조인",
+        events: ["식사"],
+        source: "XGOLF",
+        primaryUrl: "https://www.xgolf.com/",
+        siteUrl: "https://www.xgolf.com/",
+        appUrl: "",
+        status: "예약가능",
+        note: "노캐디 셀프라운드"
+      },
+      {
+        course: "해비치 제주 CC",
+        region: "제주",
+        teeTime: "16:55",
+        slot: "twilight",
+        price: 275000,
+        caddie: true,
+        type: "양도",
+        events: ["그린피"],
+        source: "카카오골프예약",
+        primaryUrl: "https://kakao.golf/",
+        siteUrl: "https://kakao.golf/",
+        appUrl: "https://apps.apple.com/kr/app/%EC%B9%B4%EC%B9%B4%EC%98%A4%EA%B3%A8%ED%94%84%EC%98%88%EC%95%BD/id1636031777",
+        status: "마감임박",
+        note: "석양 타임 특가"
+      },
+      {
+        course: "서원밸리 CC",
+        region: "경기",
+        teeTime: "08:21",
+        slot: "morning",
+        price: 320000,
+        caddie: true,
+        type: "양도",
+        events: [],
+        source: "공식 홈페이지",
+        primaryUrl: "https://www.seowonvalley.com/",
+        siteUrl: "https://www.seowonvalley.com/",
+        appUrl: "",
+        status: "예약가능",
+        note: "주말 프라임 타임"
+      },
+      {
+        course: "롯데스카이힐 부여",
+        region: "충남",
+        teeTime: "13:26",
+        slot: "afternoon",
+        price: 172000,
+        caddie: false,
+        type: "조인",
+        events: ["카트비", "식사"],
+        source: "스마트스코어",
+        primaryUrl: "https://smartscore-concierge.com/",
+        siteUrl: "https://smartscore-concierge.com/",
+        appUrl: "",
+        status: "예약가능",
+        note: "초보 환영 조인"
+      },
+      {
+        course: "엘리시안 강촌 CC",
+        region: "강원",
+        teeTime: "17:40",
+        slot: "twilight",
+        price: 148000,
+        caddie: false,
+        type: "양도",
+        events: ["그린피"],
+        source: "공식 홈페이지",
+        primaryUrl: "https://www.elysian.co.kr/",
+        siteUrl: "https://www.elysian.co.kr/",
+        appUrl: "",
+        status: "예약가능",
+        note: "야간 9홀 전환 가능"
+      },
+      {
+        course: "감곡 CC",
+        region: "충북",
+        teeTime: "11:52",
+        slot: "afternoon",
+        price: 159000,
+        caddie: true,
+        type: "조인",
+        events: [],
+        source: "XGOLF",
+        primaryUrl: "https://www.xgolf.com/",
+        siteUrl: "https://www.xgolf.com/",
+        appUrl: "",
+        status: "마감",
+        note: "대기 예약만 가능"
+      },
+      {
+        course: "남춘천 CC",
+        region: "강원",
+        teeTime: "07:06",
+        slot: "morning",
+        price: 226000,
+        caddie: true,
+        type: "양도",
+        events: ["식사"],
+        source: "스마트스코어",
+        primaryUrl: "https://smartscore-concierge.com/",
+        siteUrl: "https://smartscore-concierge.com/",
+        appUrl: "",
+        status: "예약가능",
+        note: "클럽하우스 조식 포함"
+      },
+      {
+        course: "드비치 GC 거제",
+        region: "경남",
+        teeTime: "15:18",
+        slot: "afternoon",
+        price: 194000,
+        caddie: false,
+        type: "조인",
+        events: ["그린피", "카트비"],
+        source: "카카오골프예약",
+        primaryUrl: "https://kakao.golf/",
+        siteUrl: "https://kakao.golf/",
+        appUrl: "https://apps.apple.com/kr/app/%EC%B9%B4%EC%B9%B4%EC%98%A4%EA%B3%A8%ED%94%84%EC%98%88%EC%95%BD/id1636031777",
+        status: "예약가능",
+        note: "뷰 맛집 코스"
+      },
+      {
+        course: "베어크리크 포천",
+        region: "경기",
+        teeTime: "06:44",
+        slot: "morning",
+        price: 288000,
+        caddie: true,
+        type: "양도",
+        events: [],
+        source: "공식 홈페이지",
+        primaryUrl: "https://www.bearcreek.co.kr/",
+        siteUrl: "https://www.bearcreek.co.kr/",
+        appUrl: "",
+        status: "마감임박",
+        note: "1팀 양도"
+      }
+    ];
+
+    const regionFilter = document.getElementById("regionFilter");
+    const priceRange = document.getElementById("priceRange");
+    const priceLabel = document.getElementById("priceLabel");
+    const searchInput = document.getElementById("searchInput");
+    const tableBody = document.getElementById("tableBody");
+    const resultMeta = document.getElementById("resultMeta");
+    const emptyState = document.getElementById("emptyState");
+    const avgPrice = document.getElementById("avgPrice");
+    const bestPrice = document.getElementById("bestPrice");
+    const eventCount = document.getElementById("eventCount");
+    const noCaddieCount = document.getElementById("noCaddieCount");
+    const heroCount = document.getElementById("heroCount");
+    const heroTransfer = document.getElementById("heroTransfer");
+    const heroJoin = document.getElementById("heroJoin");
+    const sortField = document.getElementById("sortField");
+    const sortOrder = document.getElementById("sortOrder");
+
+    const formatter = new Intl.NumberFormat("ko-KR");
+    const regions = ["all", ...new Set(reservations.map(item => item.region))];
+
+    regions.forEach(region => {
+      const option = document.createElement("option");
+      option.value = region;
+      option.textContent = region === "all" ? "전체 지역" : region;
+      regionFilter.appendChild(option);
+    });
+
+    function formatPrice(value) {
+      return formatter.format(value) + "원";
+    }
+
+    function getSelectedRadio(name) {
+      return document.querySelector(`input[name="${name}"]:checked`).value;
+    }
+
+    function getSelectedValues(name) {
+      return [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(input => input.value);
+    }
+
+    function statusClass(status) {
+      if (status === "예약가능") return "status-open";
+      if (status === "마감임박") return "status-fast";
+      return "status-closed";
+    }
+
+    function applySorting(items) {
+      const field = sortField.value;
+      const order = sortOrder.dataset.order;
+      const factor = order === "asc" ? 1 : -1;
+
+      return [...items].sort((a, b) => {
+        let result = 0;
+
+        if (field === "price") result = a.price - b.price;
+        if (field === "teeTime") result = a.teeTime.localeCompare(b.teeTime);
+        if (field === "region") result = a.region.localeCompare(b.region, "ko");
+        if (field === "course") result = a.course.localeCompare(b.course, "ko");
+        if (field === "caddie") result = Number(a.caddie) - Number(b.caddie);
+
+        return result * factor;
+      });
+    }
+
+    function renderRows(items) {
+      tableBody.innerHTML = "";
+
+      if (items.length === 0) {
+        emptyState.style.display = "block";
+        return;
+      }
+
+      emptyState.style.display = "none";
+
+      items.forEach(item => {
+        const row = document.createElement("tr");
+        row.tabIndex = 0;
+        row.setAttribute("aria-label", `${item.course} 예약 페이지 열기`);
+
+        const openPrimary = event => {
+          if (event.target.closest("a")) return;
+          window.open(item.primaryUrl, "_blank", "noopener,noreferrer");
+        };
+
+        row.addEventListener("click", openPrimary);
+        row.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            openPrimary(event);
+          }
+        });
+
+        row.innerHTML = `
+          <td class="course-cell">
+            <span class="course-name">${item.course}</span>
+            <span class="sub">${item.note}</span>
+          </td>
+          <td>${item.region}</td>
+          <td>${item.teeTime}<br><span class="sub">${item.slot === "morning" ? "오전" : item.slot === "afternoon" ? "오후" : "야간"}</span></td>
+          <td><strong>${formatPrice(item.price)}</strong></td>
+          <td><span class="tag ${item.caddie ? "tag-caddie" : "tag-nocaddie"}">${item.caddie ? "캐디 있음" : "노캐디"}</span></td>
+          <td><div class="tag-row"><span class="tag ${item.type === "양도" ? "tag-transfer" : "tag-join"}">${item.type}</span></div></td>
+          <td>
+            <div class="event-list">
+              ${item.events.length ? item.events.map(eventName => `<span class="event-chip">${eventName} 지원</span>`).join("") : '<span class="sub">행사 없음</span>'}
+            </div>
+          </td>
+          <td>
+            <div class="sub" style="margin-bottom: 10px;">${item.source}</div>
+            <div class="action-row">
+              <a class="link-btn site" href="${item.siteUrl}" target="_blank" rel="noopener noreferrer">사이트 이동</a>
+              ${item.appUrl ? `<a class="link-btn app" href="${item.appUrl}" target="_blank" rel="noopener noreferrer">앱 열기</a>` : ""}
+            </div>
+          </td>
+          <td><span class="status-badge ${statusClass(item.status)}">${item.status}</span></td>
+        `;
+
+        tableBody.appendChild(row);
+      });
+    }
+
+    function renderSummary(items, maxPrice) {
+      const total = items.length;
+      const transfer = items.filter(item => item.type === "양도").length;
+      const join = items.filter(item => item.type === "조인").length;
+      const eventIncluded = items.filter(item => item.events.length > 0).length;
+      const noCaddie = items.filter(item => !item.caddie).length;
+      const average = total ? Math.round(items.reduce((sum, item) => sum + item.price, 0) / total) : 0;
+      const cheapest = total ? items.reduce((min, item) => item.price < min.price ? item : min, items[0]) : null;
+
+      heroCount.textContent = total;
+      heroTransfer.textContent = transfer;
+      heroJoin.textContent = join;
+      avgPrice.textContent = formatPrice(average);
+      bestPrice.textContent = cheapest ? `${cheapest.course} · ${formatPrice(cheapest.price)}` : "-";
+      eventCount.textContent = eventIncluded + "건";
+      noCaddieCount.textContent = noCaddie + "건";
+      resultMeta.textContent = `총 ${total}건 표시 · 최대 ${formatPrice(maxPrice)} 이하 · ${sortOrder.dataset.order === "asc" ? "오름차순" : "내림차순"} 정렬`;
+    }
+
+    function applyFilters() {
+      const query = searchInput.value.trim().toLowerCase();
+      const maxPrice = Number(priceRange.value);
+      const region = regionFilter.value;
+      const time = getSelectedRadio("timeFilter");
+      const caddie = getSelectedRadio("caddieFilter");
+      const bookingTypes = getSelectedValues("bookingType");
+      const eventSupports = getSelectedValues("eventSupport");
+
+      let filtered = reservations.filter(item => {
+        const searchable = [item.course, item.region, item.source, item.note].join(" ").toLowerCase();
+        const matchQuery = !query || searchable.includes(query);
+        const matchRegion = region === "all" || item.region === region;
+        const matchPrice = item.price <= maxPrice;
+        const matchTime = time === "all" || item.slot === time;
+        const matchCaddie =
+          caddie === "all" ||
+          (caddie === "with" && item.caddie) ||
+          (caddie === "without" && !item.caddie);
+        const matchType = bookingTypes.length === 0 || bookingTypes.includes(item.type);
+        const matchEvents = eventSupports.length === 0 || eventSupports.every(eventName => item.events.includes(eventName));
+
+        return matchQuery && matchRegion && matchPrice && matchTime && matchCaddie && matchType && matchEvents;
+      });
+
+      filtered = applySorting(filtered);
+      renderRows(filtered);
+      renderSummary(filtered, maxPrice);
+    }
+
+    function resetFilters() {
+      searchInput.value = "";
+      regionFilter.value = "all";
+      priceRange.value = "400000";
+      priceLabel.textContent = formatPrice(Number(priceRange.value));
+      document.querySelector('input[name="timeFilter"][value="all"]').checked = true;
+      document.querySelector('input[name="caddieFilter"][value="all"]').checked = true;
+      document.querySelectorAll('input[name="bookingType"]').forEach(input => input.checked = true);
+      document.querySelectorAll('input[name="eventSupport"]').forEach(input => input.checked = false);
+      sortField.value = "price";
+      sortOrder.dataset.order = "asc";
+      sortOrder.textContent = "오름차순";
+      applyFilters();
+    }
+
+    priceRange.addEventListener("input", () => {
+      priceLabel.textContent = formatPrice(Number(priceRange.value));
+      applyFilters();
+    });
+
+    [searchInput, regionFilter, sortField].forEach(element => {
+      element.addEventListener("input", applyFilters);
+      element.addEventListener("change", applyFilters);
+    });
+
+    document.querySelectorAll('input[name="timeFilter"], input[name="caddieFilter"], input[name="bookingType"], input[name="eventSupport"]').forEach(input => {
+      input.addEventListener("change", applyFilters);
+    });
+
+    sortOrder.addEventListener("click", () => {
+      const nextOrder = sortOrder.dataset.order === "asc" ? "desc" : "asc";
+      sortOrder.dataset.order = nextOrder;
+      sortOrder.textContent = nextOrder === "asc" ? "오름차순" : "내림차순";
+      applyFilters();
+    });
+
+    document.getElementById("resetFilters").addEventListener("click", resetFilters);
+
+    document.getElementById("exportView").addEventListener("click", () => {
+      const summary = [
+        `지역: ${regionFilter.value === "all" ? "전체" : regionFilter.value}`,
+        `최대 그린피: ${formatPrice(Number(priceRange.value))}`,
+        `시간대: ${getSelectedRadio("timeFilter")}`,
+        `캐디: ${getSelectedRadio("caddieFilter")}`,
+        `정렬: ${sortField.options[sortField.selectedIndex].text} ${sortOrder.dataset.order === "asc" ? "오름차순" : "내림차순"}`
+      ].join("\n");
+      window.alert("현재 조건 요약\n\n" + summary);
+    });
+
+    priceLabel.textContent = formatPrice(Number(priceRange.value));
+    applyFilters();
+  </script>
+</body>
+</html>
